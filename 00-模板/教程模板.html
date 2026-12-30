@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>教程模板 · 用 PowerShell 查找教程</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --subtle: #f4f4f5;
+      --subtle-hover: #ebebee;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --ink-muted: #71717a;
+      --accent: #111111;
+      --accent-inv: #ffffff;
+      --danger: #9a3412;
+      --danger-bg: #fff7ed;
+      --danger-border: #fed7aa;
+      --code-bg: #f4f4f5;
+      --code-ink: #18181b;
+      --mark-bg: #e4e4e7;
+      --radius: 6px;
+      --sidebar-w: 272px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0c0d;
+      --surface: #121214;
+      --subtle: #1a1a1d;
+      --subtle-hover: #222226;
+      --border: #26262a;
+      --border-strong: #3a3a40;
+      --ink: #f4f4f5;
+      --ink-secondary: #a1a1aa;
+      --ink-muted: #71717a;
+      --accent: #f4f4f5;
+      --accent-inv: #0c0c0d;
+      --danger: #fb923c;
+      --danger-bg: #1f140d;
+      --danger-border: #4a2810;
+      --code-bg: #18181b;
+      --code-ink: #e4e4e7;
+      --mark-bg: #323238;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 15px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Reading progress hairline */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 1000;
+      transition: width 0.08s linear;
+    }
+
+    /* Mobile Header */
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-ghost:hover {
+      background: var(--subtle);
+      border-color: var(--border-strong);
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      transition: transform 0.2s ease;
+    }
+
+    .sidebar-top {
+      padding: 24px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 34px 8px 11px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .search-input:focus {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .search-meta {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      min-height: 1.2em;
+    }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px 24px;
+    }
+
+    .nav-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .nav-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .nav-group-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      padding: 10px 10px 6px;
+      font-weight: 600;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius);
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .nav-link:hover {
+      background: var(--subtle);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--subtle);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .nav-link.active .nav-num {
+      color: var(--ink);
+    }
+
+    .sidebar-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    /* Main Content */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      min-width: 0;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 56px 40px 120px;
+    }
+
+    /* Hero */
+    .hero {
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 44px;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      font-size: 2.35rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+
+    .hero-desc {
+      font-size: 1rem;
+      color: var(--ink-secondary);
+      max-width: 660px;
+      margin-bottom: 28px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-right: 4px;
+    }
+
+    .pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .pill:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-inv);
+    }
+
+    /* Chapters */
+    .chapter {
+      padding-top: 56px;
+      margin-bottom: 20px;
+    }
+
+    .chapter-head {
+      margin-bottom: 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chapter-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .chapter-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .chapter h2 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+
+    .chapter-lead {
+      font-size: 0.93rem;
+      color: var(--ink-secondary);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      background: var(--subtle);
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .badge-danger {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    /* Prose & Concept Cards */
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .concept-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .concept-card h4 {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .concept-card p {
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      line-height: 1.65;
+    }
+
+    /* Diagram Panel */
+    .diagram-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+
+    .diagram-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .diagram-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .diagram-hint {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .flow-node {
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .flow-node rect {
+      fill: var(--subtle);
+      stroke: var(--border-strong);
+      stroke-width: 1.2;
+      transition: fill 0.15s, stroke 0.15s;
+    }
+
+    .flow-node:hover rect,
+    .flow-node.active rect {
+      fill: var(--surface);
+      stroke: var(--ink);
+      stroke-width: 1.8;
+    }
+
+    .flow-detail {
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: var(--subtle);
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      border-left: 2px solid var(--ink);
+    }
+
+    .flow-detail strong {
+      color: var(--ink);
+    }
+
+    /* Command Card */
+    .cmd-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+
+    .cmd-head {
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .cmd-title-group {
+      min-width: 0;
+    }
+
+    .cmd-name {
+      font-family: var(--font-mono);
+      font-size: 1.12rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .cmd-summary {
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      margin-top: 4px;
+    }
+
+    .cmd-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .cmd-body {
+      padding: 18px 22px 22px;
+    }
+
+    /* Syntax / Code Block */
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+    }
+
+    .code-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: none;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: color 0.12s, background 0.12s;
+    }
+
+    .copy-btn:hover {
+      color: var(--ink);
+      background: var(--subtle-hover);
+    }
+
+    pre {
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.65;
+      color: var(--code-ink);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--code-ink);
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .c-comment {
+      color: var(--ink-muted);
+    }
+
+    /* Parameter Table */
+    .section-sublabel {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 18px 0 10px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--subtle);
+      color: var(--ink-secondary);
+      font-weight: 600;
+      font-size: 0.76rem;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td:first-child {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--ink);
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .flag-danger {
+      color: var(--danger) !important;
+    }
+
+    /* Note Callout */
+    .note {
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      background: var(--subtle);
+      border-left: 2px solid var(--ink);
+      padding: 11px 14px;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      margin-top: 14px;
+    }
+
+    .note-danger {
+      background: var(--danger-bg);
+      border-left-color: var(--danger);
+      color: var(--ink);
+    }
+
+    .note strong {
+      color: var(--ink);
+    }
+
+    /* Rescue Cards */
+    .rescue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rescue-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+
+    .rescue-q {
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+    }
+
+    .rescue-a {
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      margin-bottom: 10px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 64px 20px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+      margin-top: 24px;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    /* Highlighted search match */
+    .is-hidden {
+      display: none !important;
+    }
+
+    mark {
+      background: var(--mark-bg);
+      color: var(--ink);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    /* Footer */
+    .page-footer {
+      margin-top: 80px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .mobile-header {
+        display: flex;
+      }
+
+      .sidebar {
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .main {
+        margin-left: 0;
+      }
+
+      .container {
+        padding: 32px 20px 80px;
+      }
+
+      .stats-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .concept-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero h1 {
+        font-size: 1.8rem;
+      }
+    }
+
+    @media print {
+      .sidebar,
+      .mobile-header,
+      .filter-bar,
+      .copy-btn,
+      .progress-bar {
+        display: none !important;
+      }
+      .main {
+        margin-left: 0;
+      }
+      .container {
+        max-width: 100%;
+        padding: 0;
+      }
+      .cmd-card {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+  <header class="mobile-header">
+    <button class="btn-ghost" id="menuToggle" aria-controls="sidebar" aria-expanded="false">目录</button>
+    <span class="mobile-title">查找教程</span>
+    <button class="btn-ghost" id="themeToggleMobile">深色</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-name">教程模板</span>
+          <span class="brand-ver">示例</span>
+        </div>
+        <div class="search-box">
+          <input type="search" id="searchInput" class="search-input" placeholder="搜索章节、命令或参数…" aria-label="搜索章节、命令或参数" autocomplete="off" />
+          <span class="search-kbd">/</span>
+        </div>
+        <div class="search-meta" id="searchMeta" aria-live="polite">按 / 快速搜索，Esc 清空</div>
+      </div>
+
+      <nav class="nav-scroll" id="tocNav" aria-label="章节目录">
+        <div class="nav-group-label">章节目录</div>
+        <a class="nav-link active" href="#ch-01"><span class="nav-num">01</span>确定查找范围</a>
+        <a class="nav-link" href="#ch-02"><span class="nav-num">02</span>列出教程文件</a>
+        <a class="nav-link" href="#ch-03"><span class="nav-num">03</span>核对结果与排查</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span>离线阅读</span>
+        <button class="btn-ghost" id="themeToggle">深色模式</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="container">
+        <!-- 复制到分类后，替换页面标题、移动栏、侧栏、导读、正文和页脚。保留原样式。 -->
+        <section class="hero">
+          <div class="hero-eyebrow">教程模板 · 操作示例</div>
+          <h1>用 PowerShell 查找教程</h1>
+          <p class="hero-desc">在知识库中列出指定分类的 HTML 文件，确认新教程已经放进正确的目录。示例适用于 Windows PowerShell 5.1 或 PowerShell 7，只读取文件列表。</p>
+        </section>
+
+        <div class="empty-state" id="emptyState">未找到相关章节。请缩短关键词，或按 Esc 清空搜索。</div>
+
+        <!-- 章节编号与侧栏链接逐一对应。概念、步骤与排查组件均可按需要增删。 -->
+        <section class="chapter" id="ch-01" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">第 01 章</span>
+              <span class="badge">入门</span>
+            </div>
+            <h2>确定查找范围</h2>
+            <p class="chapter-lead">在文件资源管理器中打开知识库根目录，在地址栏输入 <code>powershell</code> 并回车。</p>
+          </div>
+          <div class="concept-grid">
+            <div class="concept-card">
+              <h4>工作目录</h4>
+              <p>命令中的 <code>.\</code> 表示当前目录。本例从能看到 <code>文档维护规范.md</code> 的位置开始。</p>
+            </div>
+            <div class="concept-card">
+              <h4>目标分类</h4>
+              <p>以 <code>01-Git版本控制</code> 为例。查其他分类时，替换为对应的完整文件夹名，保留编号和短横线。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapter" id="ch-02" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">第 02 章</span>
+              <span class="badge">操作</span>
+            </div>
+            <h2>列出教程文件</h2>
+            <p class="chapter-lead">只查看目标分类这一层的 HTML 文件，按文件名排列。</p>
+          </div>
+          <article class="cmd-card" data-level="beginner">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">Get-ChildItem</div>
+                <div class="cmd-summary">查找指定目录中的文件，输出文件名。</div>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>PowerShell · 知识库根目录</span><button class="copy-btn">复制</button></div>
+                <pre><code>Get-ChildItem -LiteralPath '.\01-Git版本控制' -File -Filter '*.html' -Name |
+    Sort-Object</code></pre>
+              </div>
+              <div class="section-sublabel">参数说明</div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>参数</th><th>作用</th></tr></thead>
+                  <tbody>
+                    <tr><td>-LiteralPath</td><td>按给定的路径定位分类目录。</td></tr>
+                    <tr><td>-File</td><td>仅返回文件，排除子目录。</td></tr>
+                    <tr><td>-Filter</td><td>用 <code>*.html</code> 筛选教程，跳过 Markdown 目录。</td></tr>
+                    <tr><td>-Name</td><td>只显示名称，便于和分类目录逐项比对。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="note"><strong>预期结果</strong>　列表中应包含 <code>01-Git从零到精通.html</code>。新增教程后会看到更多文件名。</div>
+            </div>
+          </article>
+        </section>
+
+        <section class="chapter" id="ch-03" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">第 03 章</span>
+              <span class="badge">检查</span>
+            </div>
+            <h2>核对结果与排查</h2>
+            <p class="chapter-lead">把输出与分类下的 <code>00-目录.md</code> 对照，逐个打开链接，确认标题和文件名相符。</p>
+          </div>
+          <div class="rescue-list">
+            <div class="rescue-item">
+              <div class="rescue-q">提示找不到路径</div>
+              <p class="rescue-a">用 <code>Get-Location</code> 查看工作目录。若已进入某个分类，请回到知识库根目录再执行示例。</p>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-q">没有输出，也没有报错</div>
+              <p class="rescue-a">检查文件扩展名和保存位置。确认教程保存在所选分类下，并且文件名以 <code>.html</code> 结尾。</p>
+            </div>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <span>教程模板 · 用 PowerShell 查找教程</span>
+          <span><code>/</code> 搜索 · <code>Esc</code> 清空 · <code>Ctrl+P</code> 打印</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const sidebar = document.getElementById("sidebar");
+      const menu = document.getElementById("menuToggle");
+      const theme = document.getElementById("themeToggle");
+      const mobileTheme = document.getElementById("themeToggleMobile");
+      const search = document.getElementById("searchInput");
+      const meta = document.getElementById("searchMeta");
+      const tip = meta.textContent;
+      const empty = document.getElementById("emptyState");
+      const progress = document.getElementById("progressBar");
+      const chapters = [...document.querySelectorAll("section[data-chapter]")];
+      const links = [...document.querySelectorAll("#tocNav .nav-link")];
+      const narrow = window.matchMedia("(max-width: 960px)");
+
+      function applyTheme(dark) {
+        if (dark) root.setAttribute("data-theme", "dark");
+        else root.removeAttribute("data-theme");
+        theme.textContent = dark ? "浅色模式" : "深色模式";
+        mobileTheme.textContent = dark ? "浅色" : "深色";
+      }
+      // 部分浏览器限制本地文件保存偏好，仍可在当前页面切换。
+      try { applyTheme(localStorage.getItem("git-guide-theme") === "dark"); } catch {}
+      for (const button of [theme, mobileTheme]) {
+        button.addEventListener("click", () => {
+          const dark = root.dataset.theme !== "dark";
+          applyTheme(dark);
+          try { localStorage.setItem("git-guide-theme", dark ? "dark" : "light"); } catch {}
+        });
+      }
+
+      function showMenu(open) {
+        sidebar.classList.toggle("open", open);
+        sidebar.inert = narrow.matches && !open;
+        menu.setAttribute("aria-expanded", String(open));
+      }
+      showMenu(false);
+      narrow.addEventListener("change", () => showMenu(false));
+      menu.addEventListener("click", () => showMenu(!sidebar.classList.contains("open")));
+      document.addEventListener("click", (event) => {
+        if (event.target !== menu && (!sidebar.contains(event.target) || event.target.closest("a"))) showMenu(false);
+      });
+
+      function updatePosition() {
+        const total = root.scrollHeight - window.innerHeight;
+        progress.style.width = (total > 0 ? Math.min(100, 100 * window.scrollY / total) : 0) + "%";
+        const visible = chapters.filter(ch => !ch.hidden);
+        let current = visible[0];
+        for (const ch of visible) {
+          if (ch.getBoundingClientRect().top <= 130) current = ch;
+        }
+        if (total > 0 && window.scrollY >= total - 1) {
+          current = visible.find(ch => "#" + ch.id === location.hash && ch.getBoundingClientRect().top >= 0) || visible.at(-1);
+        }
+        for (const link of links) link.classList.toggle("active", link.hash === "#" + current?.id);
+      }
+
+      function filter() {
+        const query = search.value.trim().toLowerCase();
+        const matches = node => node.textContent.toLowerCase().includes(query);
+        let count = 0;
+        for (const ch of chapters) {
+          ch.hidden = !matches(ch);
+          if (!ch.hidden) count++;
+        }
+        for (const link of links) link.classList.toggle("is-hidden", document.getElementById(link.hash.slice(1)).hidden);
+        meta.textContent = query ? "找到 " + count + " 个章节" : tip;
+        empty.classList.toggle("visible", count === 0);
+        updatePosition();
+      }
+
+      search.addEventListener("input", filter);
+      document.addEventListener("keydown", (event) => {
+        if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+        if (event.key === "/" && document.activeElement !== search) {
+          event.preventDefault();
+          if (narrow.matches) showMenu(true);
+          search.focus();
+        } else if (event.key === "Escape") {
+          search.value = "";
+          filter();
+          search.blur();
+          showMenu(false);
+        }
+      });
+
+      for (const button of document.querySelectorAll(".copy-btn")) {
+        const code = button.closest(".code-wrap").querySelector("pre code");
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(code.innerText);
+            button.textContent = "已复制";
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            button.textContent = "已选中，请手动复制";
+          }
+          setTimeout(() => { button.textContent = "复制"; }, 1600);
+        });
+      }
+
+      window.addEventListener("scroll", updatePosition, { passive: true });
+      window.addEventListener("resize", updatePosition);
+      window.addEventListener("hashchange", updatePosition);
+      updatePosition();
+    })();
+  </script>
+</body>
+</html>
