@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8051 汇编语言从零到精通 · 五大存储区、指令集与 Keil A51 实战</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --subtle: #f4f4f5;
+      --subtle-hover: #ebebee;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --ink: #111111;
+      --ink-secondary: #52525b;
+      --ink-muted: #71717a;
+      --accent: #111111;
+      --accent-inv: #ffffff;
+      --danger: #9a3412;
+      --danger-bg: #fff7ed;
+      --danger-border: #fed7aa;
+      --code-bg: #f4f4f5;
+      --code-ink: #18181b;
+      --mark-bg: #e4e4e7;
+      --radius: 6px;
+      --sidebar-w: 272px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0c0d;
+      --surface: #121214;
+      --subtle: #1a1a1d;
+      --subtle-hover: #222226;
+      --border: #26262a;
+      --border-strong: #3a3a40;
+      --ink: #f4f4f5;
+      --ink-secondary: #a1a1aa;
+      --ink-muted: #71717a;
+      --accent: #f4f4f5;
+      --accent-inv: #0c0c0d;
+      --danger: #fb923c;
+      --danger-bg: #1f140d;
+      --danger-border: #4a2810;
+      --code-bg: #18181b;
+      --code-ink: #e4e4e7;
+      --mark-bg: #323238;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 15px; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .progress-bar {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+      background: var(--accent); z-index: 1000; transition: width 0.08s linear;
+    }
+
+    .mobile-header {
+      display: none; position: sticky; top: 0; z-index: 90;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; align-items: center; justify-content: space-between;
+    }
+    .mobile-title { font-weight: 600; font-size: 0.95rem; letter-spacing: -0.01em; }
+
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border); color: var(--ink);
+      font-family: inherit; font-size: 0.8rem; padding: 5px 10px;
+      border-radius: var(--radius); cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-ghost:hover { background: var(--subtle); border-color: var(--border-strong); }
+
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 100;
+      transition: transform 0.2s ease;
+    }
+    .sidebar-top { padding: 24px 20px 16px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+    .brand-name { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-ver { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-muted); }
+
+    .search-box { position: relative; }
+    .search-input {
+      width: 100%; background: var(--subtle); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 8px 34px 8px 11px;
+      font-size: 0.84rem; font-family: inherit; color: var(--ink); outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .search-input:focus { border-color: var(--ink); background: var(--surface); }
+    .search-input::placeholder { color: var(--ink-muted); }
+    .search-kbd {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-muted);
+      border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; pointer-events: none;
+    }
+    .search-meta { margin-top: 8px; font-size: 0.75rem; color: var(--ink-muted); min-height: 1.2em; }
+
+    .nav-scroll { flex: 1; overflow-y: auto; padding: 14px 12px 24px; }
+    .nav-scroll::-webkit-scrollbar { width: 4px; }
+    .nav-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .nav-group-label {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--ink-muted); padding: 10px 10px 6px; font-weight: 600;
+    }
+    .nav-link {
+      display: flex; align-items: baseline; gap: 9px; padding: 7px 10px;
+      border-radius: var(--radius); color: var(--ink-secondary); text-decoration: none;
+      font-size: 0.85rem; transition: background 0.12s, color 0.12s;
+    }
+    .nav-link:hover { background: var(--subtle); color: var(--ink); }
+    .nav-link.active { background: var(--subtle); color: var(--ink); font-weight: 600; }
+    .nav-num { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-muted); flex-shrink: 0; }
+    .nav-link.active .nav-num { color: var(--ink); }
+
+    .sidebar-footer {
+      padding: 12px 20px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.76rem; color: var(--ink-muted);
+    }
+
+    .main { margin-left: var(--sidebar-w); flex: 1; min-width: 0; }
+    .container { max-width: 920px; margin: 0 auto; padding: 56px 40px 120px; }
+
+    .hero { padding-bottom: 40px; border-bottom: 1px solid var(--border); margin-bottom: 44px; }
+    .hero-eyebrow {
+      font-family: var(--font-mono); font-size: 0.76rem; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--ink-muted); margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 2.35rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 16px; }
+    .hero-desc { font-size: 1rem; color: var(--ink-secondary); max-width: 680px; margin-bottom: 28px; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+    .stat-num { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+    .stat-label { font-size: 0.76rem; color: var(--ink-muted); margin-top: 2px; }
+
+    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-label { font-size: 0.78rem; color: var(--ink-muted); margin-right: 4px; }
+    .pill {
+      background: var(--surface); border: 1px solid var(--border); color: var(--ink-secondary);
+      font-family: inherit; font-size: 0.78rem; padding: 5px 12px; border-radius: 999px;
+      cursor: pointer; transition: all 0.14s;
+    }
+    .pill:hover { border-color: var(--ink); color: var(--ink); }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: var(--accent-inv); }
+
+    .chapter { padding-top: 56px; margin-bottom: 20px; }
+    .chapter-head { margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .chapter-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .chapter-num { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-muted); }
+    .chapter h2 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.3; margin-bottom: 8px; }
+    .chapter-lead { font-size: 0.93rem; color: var(--ink-secondary); }
+
+    .badge {
+      display: inline-flex; align-items: center; font-size: 0.7rem; font-weight: 500;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border);
+      color: var(--ink-secondary); background: var(--subtle); line-height: 1.4; white-space: nowrap;
+    }
+    .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+
+    .concept-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+    .concept-card h4 {
+      font-size: 0.92rem; font-weight: 600; margin-bottom: 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .concept-card p { font-size: 0.86rem; color: var(--ink-secondary); line-height: 1.65; }
+
+    .diagram-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; margin-bottom: 28px;
+    }
+    .diagram-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+    .diagram-title { font-size: 0.88rem; font-weight: 600; }
+    .diagram-hint { font-size: 0.76rem; color: var(--ink-muted); }
+    .diagram-svg { width: 100%; height: auto; display: block; }
+
+    .flow-node { cursor: pointer; transition: opacity 0.15s; }
+    .flow-node rect {
+      fill: var(--subtle); stroke: var(--border-strong); stroke-width: 1.2;
+      transition: fill 0.15s, stroke 0.15s;
+    }
+    .flow-node:hover rect, .flow-node.active rect {
+      fill: var(--surface); stroke: var(--ink); stroke-width: 1.8;
+    }
+    .flow-detail {
+      margin-top: 16px; padding: 12px 16px; background: var(--subtle);
+      border-radius: var(--radius); font-size: 0.85rem; color: var(--ink-secondary);
+      border-left: 2px solid var(--ink);
+    }
+    .flow-detail strong { color: var(--ink); }
+
+    .cmd-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 22px; overflow: hidden;
+    }
+    .cmd-head {
+      padding: 18px 22px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .cmd-title-group { min-width: 0; }
+    .cmd-name { font-family: var(--font-mono); font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+    .cmd-summary { font-size: 0.88rem; color: var(--ink-secondary); margin-top: 4px; }
+    .cmd-badges { display: flex; gap: 6px; flex-wrap: wrap; max-width: 100%; }
+    .cmd-body { padding: 18px 22px 22px; }
+    .cmd-prose { font-size: 0.87rem; color: var(--ink-secondary); margin-bottom: 14px; line-height: 1.7; }
+    .cmd-prose strong { color: var(--ink); }
+
+    .code-wrap {
+      position: relative; background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 18px;
+    }
+    .code-label {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; border-bottom: 1px solid var(--border);
+      font-size: 0.72rem; color: var(--ink-muted); font-family: var(--font-mono);
+    }
+    .copy-btn {
+      background: transparent; border: none; color: var(--ink-muted);
+      font-family: var(--font-sans); font-size: 0.72rem; cursor: pointer;
+      padding: 2px 6px; border-radius: 4px; transition: color 0.12s, background 0.12s;
+    }
+    .copy-btn:hover { color: var(--ink); background: var(--subtle-hover); }
+
+    pre {
+      padding: 12px 14px; overflow-x: auto; font-family: var(--font-mono);
+      font-size: 0.83rem; line-height: 1.65; color: var(--code-ink);
+    }
+    code {
+      font-family: var(--font-mono); font-size: 0.84em; background: var(--code-bg);
+      padding: 1px 5px; border-radius: 4px; color: var(--code-ink);
+    }
+    pre code { background: transparent; padding: 0; font-size: inherit; }
+    .c-comment { color: var(--ink-muted); }
+
+    .section-sublabel {
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em;
+      text-transform: uppercase; color: var(--ink-muted); margin: 18px 0 10px;
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+    th {
+      background: var(--subtle); color: var(--ink-secondary); font-weight: 600;
+      font-size: 0.76rem; padding: 9px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--ink-secondary); line-height: 1.6; }
+    tr:last-child td { border-bottom: none; }
+    td:first-child { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink); white-space: nowrap; font-weight: 500; }
+    .flag-danger { color: var(--danger) !important; }
+
+    .note {
+      font-size: 0.84rem; color: var(--ink-secondary); background: var(--subtle);
+      border-left: 2px solid var(--ink); padding: 11px 14px;
+      border-radius: 0 var(--radius) var(--radius) 0; margin-top: 14px;
+    }
+    .note-danger { background: var(--danger-bg); border-left-color: var(--danger); color: var(--ink); }
+    .note strong { color: var(--ink); }
+
+    .rescue-list { display: flex; flex-direction: column; gap: 12px; }
+    .rescue-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; }
+    .rescue-q { font-weight: 600; font-size: 0.92rem; margin-bottom: 8px; }
+    .rescue-a { font-size: 0.84rem; color: var(--ink-secondary); margin-bottom: 10px; }
+
+    .empty-state {
+      display: none; text-align: center; padding: 64px 20px;
+      border: 1px dashed var(--border-strong); border-radius: var(--radius);
+      color: var(--ink-muted); margin-top: 24px;
+    }
+    .empty-state.visible { display: block; }
+    .is-hidden { display: none !important; }
+
+    .page-footer {
+      margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; font-size: 0.8rem; color: var(--ink-muted);
+    }
+
+    @media (max-width: 960px) {
+      .mobile-header { display: flex; }
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .container { padding: 32px 20px 80px; }
+      .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .concept-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 1.8rem; }
+    }
+
+    @media print {
+      .sidebar, .mobile-header, .filter-bar, .copy-btn, .progress-bar { display: none !important; }
+      .main { margin-left: 0; }
+      .container { max-width: 100%; padding: 0; }
+      .cmd-card, .table-wrap, pre { overflow: visible; }
+      .cmd-head, .chapter-head, .section-sublabel { break-after: avoid; }
+      tr, .concept-card, .diagram-panel, .rescue-item { break-inside: avoid; }
+      .table-wrap table { table-layout: fixed; min-width: 0; }
+      th, td, td:first-child, pre { white-space: normal; overflow-wrap: anywhere; }
+      pre, pre code { white-space: pre-wrap; }
+      th, td { padding: 5px; }
+      .diagram-svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <header class="mobile-header">
+    <button class="btn-ghost" id="menuToggle" aria-controls="sidebar" aria-expanded="false">目录</button>
+    <span class="mobile-title">03 8051 汇编精讲</span>
+    <button class="btn-ghost" id="themeToggleMobile">深色</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-name">8051 汇编精讲</span>
+          <span class="brand-ver">第 3 / 3 篇</span>
+        </div>
+        <div class="search-box">
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="搜索 MOVX、DJNZ、IDATA、RSEG…"
+            aria-label="搜索指令或存储区"
+            autocomplete="off"
+          />
+          <span class="search-kbd">/</span>
+        </div>
+        <div class="search-meta" id="searchMeta" aria-live="polite">按 / 搜索 51 指令、SFR 或伪指令</div>
+      </div>
+
+      <nav class="nav-scroll" id="tocNav" aria-label="章节目录">
+        <div class="nav-group-label">存储空间与寄存器</div>
+        <a class="nav-link active" href="#ch-01"><span class="nav-num">01</span>五大重叠存储区与哈佛架构</a>
+        <a class="nav-link" href="#ch-02"><span class="nav-num">02</span>核心寄存器、四组 R0~R7 与递增栈</a>
+
+        <div class="nav-group-label">MCS-51 核心指令集</div>
+        <a class="nav-link" href="#ch-03"><span class="nav-num">03</span>数据传送 MOV / MOVC / MOVX</a>
+        <a class="nav-link" href="#ch-04"><span class="nav-num">04</span>算术逻辑 SUBB / MUL 与循环移位</a>
+        <a class="nav-link" href="#ch-05"><span class="nav-num">05</span>硬件布尔位处理器（SETB / JB）</a>
+        <a class="nav-link" href="#ch-06"><span class="nav-num">06</span>跳转 LJMP、循环 DJNZ 与 RETI</a>
+
+        <div class="nav-group-label">Keil A51 伪指令与混编</div>
+        <a class="nav-link" href="#ch-07"><span class="nav-num">07</span>Keil A51 伪指令（直通 STARTUP.A51）</a>
+        <a class="nav-link" href="#ch-08"><span class="nav-num">08</span>Keil C51 传参规则与混编实战</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span>离线单页版</span>
+        <button class="btn-ghost" id="themeToggle">深色模式</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="container">
+        <!-- Hero -->
+        <section class="hero">
+          <div class="hero-eyebrow">ASSEMBLY SERIES PART 03 · MCS-51 &amp; KEIL A51 ARCHITECTURE</div>
+          <h1>8051 汇编语言从零到精通：五大存储区、指令集与 A51 实战</h1>
+          <p class="hero-desc">
+            为什么学过 C 语言或 STM32 的人第一次看 51 汇编（尤其是 <code>STARTUP.A51</code>）会晕头转向？因为 8051 是<strong>多地址空间重叠的严格哈佛架构 + 向上生长的满递增栈</strong>。本篇把 <code>CODE / DATA / IDATA / SFR / XDATA</code> 五大空间、111 条指令的核心家族与 Keil <code>A51</code> 全套分段伪指令彻底剥开讲透。
+          </p>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-num">8</div>
+              <div class="stat-label">完整进阶章节</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">5</div>
+              <div class="stat-label">存储区与访问方式</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">14</div>
+              <div class="stat-label">核心指令与伪指令卡片</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">4</div>
+              <div class="stat-label">51 专属排障方案</div>
+            </div>
+          </div>
+
+          <div class="filter-bar" id="filterBar">
+            <span class="filter-label">按模块筛选：</span>
+            <button class="pill active" data-filter="all">全部模块</button>
+            <button class="pill" data-filter="beginner">存储与基础</button>
+            <button class="pill" data-filter="intermediate">核心指令与伪指令</button>
+            <button class="pill" data-filter="advanced">C51 混编约定</button>
+            <button class="pill" data-filter="danger">含 51 特有陷阱</button>
+          </div>
+        </section>
+
+        <div class="empty-state" id="emptyState">
+          未找到匹配的 8051 指令或存储区。请尝试更简短的关键词（如 <code>IDATA</code>、<code>MOVX</code>、<code>SUBB</code>、<code>DJNZ</code>、<code>RSEG</code>）。
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 01 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-01" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 01</span>
+              <span class="badge">第一关 · 破除地址重叠迷雾</span>
+            </div>
+            <h2>五大重叠存储区与哈佛架构</h2>
+            <p class="chapter-lead">
+              同样写地址 <code>80H</code>，用直接寻址读到的是特殊功能寄存器。若芯片有高 128 字节内部 RAM，用 R0 间接寻址读到的则是内部 RAM。判断访问哪里，要同时看指令、寻址方式和芯片实际实现的存储区。图中的 DATA 和 IDATA 在低 128 字节访问同一块 RAM。
+            </p>
+          </div>
+
+          <div class="concept-grid">
+            <div class="concept-card">
+              <h4>适用芯片与工具链基准</h4>
+              <p>
+                <strong>兼容芯片：</strong>所有标准 MCS-51 内核及增强型 1T 51 单片机（如 <code>AT89C51/52</code>、<code>STC89C52RC</code>、<code>STC15 / STC8H</code>、<code>CH552</code>、<code>C8051F</code>）。<br />
+                <strong>汇编器基准：</strong>行业通用的 <strong>Keil C51 / A51 宏汇编器</strong>（<code>*.a51</code> / <code>STARTUP.A51</code>）。
+              </p>
+            </div>
+            <div class="concept-card">
+              <h4>同一个门牌号 <code>80H</code> 的五重分身！</h4>
+              <p>
+                <code>MOVC</code> 读 <code>0080H</code> → 进 <strong>CODE 大楼</strong>（读 Flash 代码/字库）；<br />
+                <code>MOV A, 80H</code> → 进 <strong>SFR 大楼</strong>（读 <code>P0</code> 口引脚电平）；<br />
+                <code>MOV A, @R0</code>(<code>R0=80H</code>) → 进 <strong>IDATA 大楼</strong>（读高 128B 内存）；<br />
+                <code>MOVX A, @DPTR</code>(<code>0080H</code>) → 进 <strong>XDATA 大楼</strong>（读扩展内存）；<br />
+                <code>SETB 80H</code> → 进 <strong>BIT 位空间</strong>（把 <code>P0.0</code> 单根引脚拉高）！
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive 5-Memory-Space Architecture Diagram (Clean Grid, Zero Crossing Lines) -->
+          <div class="diagram-panel">
+            <div class="diagram-header">
+              <span class="diagram-title">图 1.1 · 点选存储区，查看地址范围和访问方式</span>
+              <span class="diagram-hint">点击切换各空间硬件规则</span>
+            </div>
+
+            <svg class="diagram-svg" viewBox="0 0 820 202" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="8051 五大存储区架构图">
+              <!-- Row 1: CODE (left wide) + XDATA (right wide) -->
+              <g class="flow-node active" data-space="code">
+                <rect x="14" y="14" width="386" height="80" rx="6" />
+                <text x="207" y="39" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">① 程序存储器 CODE (0000H ~ FFFFH · 最大 64 KB)</text>
+                <text x="207" y="59" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--ink-muted)">只读 Flash/ROM · C51 关键字: code</text>
+                <text x="207" y="78" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">CPU 取指执行 + 唯一查表指令 MOVC A, @A+DPTR</text>
+              </g>
+
+              <g class="flow-node" data-space="xdata">
+                <rect x="420" y="14" width="386" height="80" rx="6" />
+                <text x="613" y="39" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">⑤ 扩展数据内存 XDATA (0000H ~ FFFFH · 最大 64 KB)</text>
+                <text x="613" y="59" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--ink-muted)">片外或现代 51 片内大容量扩展 RAM · C51: xdata / pdata</text>
+                <text x="613" y="78" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">唯一读写指令 MOVX（必须经由 @DPTR 或 @R0/@R1 与 A）</text>
+              </g>
+
+              <!-- Row 2: DATA (00~7F) + IDATA (80~FF indirect) + SFR (80~FF direct) -->
+              <g class="flow-node" data-space="data">
+                <rect x="14" y="110" width="252" height="80" rx="6" />
+                <text x="140" y="135" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">② 片内低 128B (DATA: 00H~7FH)</text>
+                <text x="140" y="155" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--ink-muted)">黄金高速区 · C51: data / bdata</text>
+                <text x="140" y="174" text-anchor="middle" font-size="10.5" fill="var(--ink-secondary)">直接寻址 MOV A, 30H &amp; 间接 @R0 皆可</text>
+              </g>
+
+              <g class="flow-node" data-space="idata">
+                <rect x="284" y="110" width="252" height="80" rx="6" />
+                <text x="410" y="135" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">③ 片内高 128B (IDATA: 80H~FFH)</text>
+                <text x="410" y="155" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--ink-muted)">52 系列新增 RAM · C51: idata</text>
+                <text x="410" y="174" text-anchor="middle" font-size="10.5" fill="var(--ink-secondary)">★ 只能用间接寻址 @R0/@R1（或栈 SP）</text>
+              </g>
+
+              <g class="flow-node" data-space="sfr">
+                <rect x="554" y="110" width="252" height="80" rx="6" />
+                <text x="680" y="135" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">④ 特殊功能寄存器 (SFR: 80H~FFH)</text>
+                <text x="680" y="155" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--ink-muted)">IO/定时器/串口/ACC/SP · C51: sfr</text>
+                <text x="680" y="174" text-anchor="middle" font-size="10.5" fill="var(--ink-secondary)">★ 只能用直接寻址（如 MOV P0, #0FFH）</text>
+              </g>
+            </svg>
+
+            <div class="flow-detail" id="flowDetail">
+              <strong>① 程序存储器 <code>CODE</code>（<code>0000H ~ FFFFH</code>）：</strong>存放烧录的机器指令和只读字库表格（对应 C51 的 <code>unsigned char code table[]</code>，相当于 STM32 的 Flash）。运行期<strong>绝对只读</strong>，除硬件自动取指外，软件只能通过查表指令 <code>MOVC A, @A+DPTR</code> 或 <code>MOVC A, @A+PC</code>（末尾字母 <code>C</code> 即 Code）读取。
+            </div>
+          </div>
+
+          <!-- Card 1.1: Inside the Golden Lower 128 Bytes (00H~7FH) & 80H~FFH Split -->
+          <article class="cmd-card" data-level="beginner" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">片内 RAM 黄金分割图（00H ~ 7FH 三层 + 80H ~ FFH 双轨）</div>
+                <div class="cmd-summary">把这 256 个字节的门牌号彻底摸清，STARTUP.A51 里的 IDATALEN 和 ?STACK 一眼秒懂！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">存储与基础</span>
+                <span class="badge badge-danger">80H~FFH 寻址分流铁律</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>字节地址区间</th>
+                      <th>容量</th>
+                      <th>专属功能分区</th>
+                      <th>汇编合法访问方式与工程要点</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>00H ~ 1FH</td>
+                      <td>32 B</td>
+                      <td><strong>4 组工作寄存器 <code>R0 ~ R7</code></strong><br />第 0 组 <code>00H~07H</code> · 第 1 组 <code>08H~0FH</code><br />第 2 组 <code>10H~17H</code> · 第 3 组 <code>18H~1FH</code></td>
+                      <td>没错！51 的 <code>R0~R7</code> <strong>物理上就是片内 RAM 最开头的 32 个字节</strong>！上电默认选第 0 组（<code>R0</code> 就是地址 <code>00H</code>，<code>R7</code> 就是地址 <code>07H</code>）。未使用的第 1~3 组可当作普通 RAM 变量区分配。</td>
+                    </tr>
+                    <tr>
+                      <td>20H ~ 2FH</td>
+                      <td>16 B</td>
+                      <td><strong>位寻址 RAM 区（<code>BDATA</code>）</strong><br />共 <code>16 × 8 = 128</code> 个独立位（位地址 <code>00H ~ 7FH</code>）</td>
+                      <td>既能按整字节读写（<code>MOV 20H, #00H</code>），又能直接对其中任意 1 个 bit 单独置位清零（如 <code>SETB 00H</code> 或 <code>SETB 20H.0</code> 即把 <code>20H</code> 字节的最低位设为 1，极省内存做布尔标志位！）。</td>
+                    </tr>
+                    <tr>
+                      <td>30H ~ 7FH</td>
+                      <td>80 B</td>
+                      <td><strong>用户通用高速 <code>DATA</code> 区</strong></td>
+                      <td>支持最快单指令直接寻址（<code>MOV 30H, A</code>）和间接寻址（<code>@R0</code>）。C51 默认优先把全局变量塞在这里，空间极其寸土寸金！</td>
+                    </tr>
+                    <tr>
+                      <td class="flag-danger">80H ~ FFH<br />（间接寻址轨）</td>
+                      <td>128 B</td>
+                      <td><strong>高 128B 内部 RAM（<code>IDATA</code>，52 系列具备）</strong></td>
+                      <td><strong>只能通过 <code>@R0 / @R1</code> 间接寻址或由硬件栈指针 <code>SP</code> 压栈弹栈访问！</strong>（非常适合把大栈区 <code>?STACK</code> 挪到这里，腾出宝贵的低 128B 给全局变量！）。</td>
+                    </tr>
+                    <tr>
+                      <td class="flag-danger">80H ~ FFH<br />（直接寻址轨）</td>
+                      <td>离散分布</td>
+                      <td><strong>特殊功能寄存器（<code>SFR</code>）</strong></td>
+                      <td><strong>只能通过直接寻址访问！</strong>写 <code>MOV A, 80H</code> 硬件自动路由去读 <code>P0</code> 引脚；写 <code>MOV R0, #80H</code> + <code>MOV A, @R0</code> 硬件自动路由去读高 128B <code>IDATA</code> 的第 1 个字节！</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 02 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-02" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 02</span>
+              <span class="badge">核心 · 寄存器与向上递增栈</span>
+            </div>
+            <h2>核心寄存器、四组 R0~R7 与递增栈</h2>
+            <p class="chapter-lead">
+              与 ARM 拥有 13 个平权 32 位寄存器不同，8051 是一台典型的<strong>单累加器（Accumulator）8 位机</strong>——几乎一切算术、查表和外部访存都必须经过核心中转站 <code>A</code>。
+            </p>
+          </div>
+
+          <!-- Card 2.1: A vs ACC, B, DPTR, PSW -->
+          <article class="cmd-card" data-level="beginner" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">A vs ACC · B · DPTR (DPH:DPL) · PSW</div>
+                <div class="cmd-summary">为什么写 PUSH A 会直接编译报错，改成 PUSH ACC 就立刻通过？</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">存储与基础</span>
+                <span class="badge badge-danger">A 与 ACC 语法铁律</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>寄存器</th>
+                      <th>SFR 地址</th>
+                      <th>位宽</th>
+                      <th>精确分工与实战细节</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="flag-danger">A / ACC</td>
+                      <td><code>0E0H</code></td>
+                      <td>8 位</td>
+                      <td><strong>同一个物理累加器的两种叫法！</strong><code>A</code> 是寄存器寻址助记符（如 <code>MOV A, #1</code> 占 2 字节）；<code>ACC</code> 是它的 SFR 直接地址名 <code>0E0H</code>。<strong>因为 <code>PUSH / POP</code> 机器码只支持直接地址寻址，且位操作需写 <code>ACC.7</code>，所以压栈必须写 <code>PUSH ACC</code>，写 <code>PUSH A</code> 必报错！</strong></td>
+                    </tr>
+                    <tr>
+                      <td>B</td>
+                      <td><code>0F0H</code></td>
+                      <td>8 位</td>
+                      <td>专供乘除指令 <code>MUL AB</code> 与 <code>DIV AB</code> 配对使用；平时闲置时可当作普通 8 位暂存器使用。</td>
+                    </tr>
+                    <tr>
+                      <td>DPTR (DPH:DPL)</td>
+                      <td><code>83H : 82H</code></td>
+                      <td>16 位</td>
+                      <td>全芯片唯一的 16 位数据指针寄存器，由高 8 位 <code>DPH (83H)</code> 和低 8 位 <code>DPL (82H)</code> 拼成，专用于寻址 64 KB 的 <code>CODE</code> 和 <code>XDATA</code>（如 <code>MOV DPTR, #1234H</code>）。</td>
+                    </tr>
+                    <tr>
+                      <td>PSW</td>
+                      <td><code>0D0H</code></td>
+                      <td>8 位</td>
+                      <td>程序状态字（从 bit7 到 bit0 依次为）：<code>CY</code>（进借位）、<code>AC</code>（半进位，BCD 用）、<code>F0</code>（用户标志）、<strong><code>RS1:RS0</code>（选择当前生效的是第 0~3 哪一组 <code>R0~R7</code>！）</strong>、<code>OV</code>（有符号溢出）、保留位、<code>P</code>（硬件自动实时统计 <code>A</code> 中 1 的个数奇偶性！）。</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 2.2: 8051 Stack SP = 07H & Upward Growth Math -->
+          <article class="cmd-card" data-level="intermediate" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">栈指针 SP (81H)：复位初值 07H 与向上递增机制</div>
+                <div class="cmd-summary">为什么 51 硬件复位 SP=07H？为什么 STARTUP.A51 必须在最后一步执行 MOV SP, #?STACK-1？</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">核心指令与伪指令</span>
+                <span class="badge badge-danger">与 STM32 栈方向相反</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>逐字节追踪 · 8051 的 PUSH 与 LCALL 在内部 RAM 中是如何向上涨的</span></div>
+                <pre><code><span class="c-comment">; 1. 芯片上电复位瞬间，硬件电路自动将 SP (地址 81H) 设为 07H（恰好指在第 0 组工作寄存器 R7 身上！）</span>
+<span class="c-comment">;    为什么是 07H？因为 8051 是【满递增栈】：每次压栈硬件【先把 SP 加 1，再往新 SP 地址写 1 个字节】！</span>
+<span class="c-comment">;    所以空栈 SP=07H 时，第 1 次 PUSH 会先令 SP = 08H，把数据写进 08H，保护了 00H~07H 的第 0 组 R0~R7 不被破坏！</span>
+
+<span class="c-comment">; 2. 但如果工程用到了全局变量（从 08H 开始放），不改 SP 一压栈就会把 08H 处的全局变量直接踩烂！</span>
+<span class="c-comment">;    因此 Keil 链接器会把 ?STACK 栈段排在所有 DATA/IDATA 全局变量的最高处之后（假设分配在 40H ~ FFH）：</span>
+MOV     SP, #?STACK-1       <span class="c-comment">; ★ 关键计算：?STACK = 40H，减 1 得 3FH 装入 SP！</span>
+                            <span class="c-comment">;   随后第 1 次压栈硬件先做 SP = 3FH + 1 = 40H，第一字节分毫不差落入 ?STACK 起点 40H！</span>
+
+<span class="c-comment">; 3. 调用子函数 LCALL 1234H（假设下一条返回地址是 0056H）时的硬件双字节压栈顺序：</span>
+                            <span class="c-comment">;   第 1 步，SP = 3FH + 1 = 40H，[40H] &lt;- 56H (先压返回地址低 8 位 PCL！)</span>
+                            <span class="c-comment">;   第 2 步，SP = 40H + 1 = 41H，[41H] &lt;- 00H (再压返回地址高 8 位 PCH！)</span>
+                            <span class="c-comment">;   出栈 RET 时反过来：先从 [41H] 弹出 PCH，SP 减为 40H；再从 [40H] 弹出 PCL，SP 回到 3FH！</span></code></pre>
+              </div>
+
+              <div class="note note-danger">
+                <strong>8051 栈空间天花板铁律：</strong>因为 <code>SP</code> 是一个只有 8 位的寄存器（最大只能数到 <code>0xFF</code>），且硬件栈电路只连在片内 RAM（51 系列最高到 <code>7FH</code>，52 系列最高到 <code>FFH</code>）上，<strong>8051 的硬件栈绝对无法放到片外 64 KB 的 <code>XDATA</code> 里！</strong>一旦嵌套调用或压栈令 <code>SP</code> 涨破 <code>7FH</code>（51）或 <code>FFH</code>（52），<code>SP</code> 回卷到 <code>00H</code> 瞬间冲毁 <code>R0~R7</code> 引发死机！
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 03 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-03" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 03</span>
+              <span class="badge">核心 · 三大访存指令分工</span>
+            </div>
+            <h2>数据传送 MOV / MOVC / MOVX</h2>
+            <p class="chapter-lead">
+              牢记第 01 章的五栋大楼：片内 RAM/SFR 用 <strong><code>MOV</code></strong>，去程序 Flash 查常量表用 <strong><code>MOVC</code></strong>（Code），去扩展大容量内存读写用 <strong><code>MOVX</code></strong>（eXternal）。
+            </p>
+          </div>
+
+          <!-- Card 3.1: MOV & Its Two Hardware Taboos -->
+          <article class="cmd-card" data-level="beginner" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">MOV dest, src（片内传送与两条硬件禁令）</div>
+                <div class="cmd-summary">目标在左、源在右（把右边的抄给左边）；但千万别踩“Rn 互传”与“@R2 指针”两条红线！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">存储与基础</span>
+                <span class="badge badge-danger">两条非法组合</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>片内 MOV 常用合法写法 vs 新手常写的两条报错写法</span></div>
+                <pre><code><span class="c-comment">; ---- 合法高频写法 ----</span>
+MOV     A, #55H             <span class="c-comment">; 立即数 -> A (A = 0x55)</span>
+MOV     R0, A               <span class="c-comment">; A -> R0</span>
+MOV     30H, #0AAH          <span class="c-comment">; 51 特权：无需经过寄存器，直接把常数塞进内部 RAM 30H 格子！</span>
+MOV     31H, 30H            <span class="c-comment">; 51 特权：内部 RAM 直接地址拷给另一个直接地址（注意汇编机器码里源在前，但手写源码永远目标在左！）</span>
+MOV     R0, #80H            <span class="c-comment">; 用 R0 当指针准备访问高 128B IDATA</span>
+MOV     @R0, A              <span class="c-comment">; 把 A 写入 IDATA 80H 单元（*r0 = A）</span>
+MOV     DPTR, #2000H        <span class="c-comment">; 唯一一条能一次装载 16 位立即数的传送指令（DPH=20H, DPL=00H）</span>
+
+<span class="c-comment">; ---- ★ 两条硬件严禁的非法写法（编译必报错）----</span>
+<span class="c-comment">; 错误 1：MOV R0, R1        ; 严禁工作寄存器 Rn 与 Rm 直接互传！正确替代：借道 A，或写 Keil 内置直接地址别名 MOV R0, AR1</span>
+<span class="c-comment">; 错误 2：MOV A, @R2        ; 严禁用 R2~R7 做间接寻址指针！8 位间接寻址指针全芯片只准用 @R0 和 @R1！</span></code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3.2: MOVC & MOVX -->
+          <article class="cmd-card" data-level="intermediate">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">MOVC（查 ROM 表）· MOVX（读写 XDATA 扩展内存）</div>
+                <div class="cmd-summary">跨空间访存铁律：不管是 MOVC 还是 MOVX，另一端的操作数只能是累加器 A！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">核心指令与伪指令</span>
+                <span class="badge">STARTUP.A51 清 XDATA 核心</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>A51 实例 · 用 MOVC 查 Flash 数码管字形表 &amp; 用 MOVX 清零 XDATA 内存</span><button class="copy-btn">复制</button></div>
+                <pre><code><span class="c-comment">; 【场景 1：MOVC A, @A+DPTR 从程序 Flash (CODE) 查只读常量表】</span>
+    MOV     DPTR, #SEG_TAB      <span class="c-comment">; 把表格在 Flash 中的 16 位首地址装入 DPTR</span>
+    MOV     A, #03H             <span class="c-comment">; 要查下标为 3 的元素</span>
+    MOVC    A, @A+DPTR          <span class="c-comment">; 硬件读取 CODE[DPTR + A] 的 1 个字节覆盖装入 A！（无任何写 CODE 指令，因为 ROM 只读）</span>
+    <span class="c-comment">; ...</span>
+SEG_TAB:
+    DB      3FH, 06H, 5BH, 4FH  <span class="c-comment">; 共阴数码管 0, 1, 2, 3 段码表，上例查出下标 3 的 4FH</span>
+
+<span class="c-comment">; 【场景 2：MOVX 读写 64 KB 扩展 RAM (XDATA) —— 这正是 STARTUP.A51 清零 XDATA 的核心动作！】</span>
+    MOV     DPTR, #0000H        <span class="c-comment">; XDATA 目标地址 0x0000</span>
+    CLR     A                   <span class="c-comment">; A = 0x00</span>
+    MOVX    @DPTR, A            <span class="c-comment">; 写 XDATA：把 A 写入 XDATA[0x0000]</span>
+    INC     DPTR                <span class="c-comment">; 16 位指针自增：DPTR = 0x0001（51 唯一一条 16 位自增指令 INC DPTR，却没有 DEC DPTR！）</span>
+    MOVX    A, @DPTR            <span class="c-comment">; 读 XDATA：把 XDATA[0x0001] 读入 A（另可用 @R0/@R1 访问 P2 口决定的当前 256B PDATA 页）</span></code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 3.3: PUSH / POP & XCH / SWAP -->
+          <article class="cmd-card" data-level="beginner">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">PUSH / POP direct · XCH · SWAP A</div>
+                <div class="cmd-summary">单字节直接地址压栈出栈，以及无需第三个临时变量直接原地互换数据的 XCH 与高低半字节对调。</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">存储与基础</span>
+                <span class="badge">字节交换利器</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="table-wrap" style="margin-bottom: 0;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>指令</th>
+                      <th>精确硬件动作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>PUSH direct</td>
+                      <td>先 <code>SP = SP + 1</code>，再将直接地址 <code>direct</code>（如 <code>ACC</code>、<code>PSW</code>、<code>DPH</code>、<code>DPL</code>、<code>30H</code>）中的 1 字节存入 <code>[SP]</code>。</td>
+                    </tr>
+                    <tr>
+                      <td>POP direct</td>
+                      <td>先将 <code>[SP]</code> 中的 1 字节读出写入直接地址 <code>direct</code>，再令 <code>SP = SP - 1</code>。</td>
+                    </tr>
+                    <tr>
+                      <td>XCH A, Rn / direct / @Ri</td>
+                      <td><strong>双赢互换（Exchange）：</strong>把 <code>A</code> 和目标单元里的字节原地对调，省去借用第三个临时变量！</td>
+                    </tr>
+                    <tr>
+                      <td>SWAP A</td>
+                      <td>把 <code>A</code> 的高 4 位（bit7~4）和低 4 位（bit3~0）对调（例如 <code>A = 0x3A</code> 执行后变成 <code>0xA3</code>，解析 BCD 码极快）。</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 04 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-04" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 04</span>
+              <span class="badge">核心 · 8 位运算与移位</span>
+            </div>
+            <h2>算术逻辑 SUBB / MUL 与循环移位</h2>
+            <p class="chapter-lead">
+              8051 的 <code>SUBB</code> 计算 <code>A − 源操作数 − C</code>。做普通减法时，若不知道 C 的初值，就先用 <code>CLR C</code> 清零。做多字节减法时，高字节要接着用低字节产生的借位。可查 <a href="https://www.keil.com/dd/docs/datashts/atmel/at_c51ism.pdf#page=46">Atmel 8051 指令手册的 SUBB 条目</a>。
+            </p>
+          </div>
+
+          <!-- Card 4.1: ADD / ADDC / SUBB / INC / DEC / MUL / DIV -->
+          <article class="cmd-card" data-level="intermediate" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">ADD · ADDC · SUBB · INC/DEC · MUL/DIV AB</div>
+                <div class="cmd-summary">把 10 减去 3，C 初值为 0 时得到 7，为 1 时得到 6。</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">核心指令与伪指令</span>
+                <span class="badge badge-danger">注意借位输入</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>单字节减法 &amp; 16 位双字节无符号加法（0x12FF + 0x0002 = 0x1301）手写模板</span><button class="copy-btn">复制</button></div>
+                <pre><code><span class="c-comment">; 单字节减法，预期 A = 10 - 3 = 7</span>
+    MOV     A, #10
+    CLR     C               <span class="c-comment">; 本例不需要借位，先把 C 清零</span>
+    SUBB    A, #3           <span class="c-comment">; 若上面不写 CLR C 且此前残留 CY=1，算出来就会变成 10 - 3 - 1 = 6！</span>
+
+<span class="c-comment">; 【模板 2：8 位机算 16 位加法 (R6:R7) + (R4:R5) -> 结果存回 (R6:R7)】</span>
+    MOV     A, R7           <span class="c-comment">; ① 先算低 8 位（用不带进位的 ADD）：0xFF + 0x02 = 0x01，同时产生进位 CY = 1！</span>
+    ADD     A, R5
+    MOV     R7, A
+    MOV     A, R6           <span class="c-comment">; ② 再算高 8 位（用带进位的 ADDC 把刚才低字节进上来的 CY 一起加上！）：0x12 + 0x00 + 1 = 0x13</span>
+    ADDC    A, R4
+    MOV     R6, A           <span class="c-comment">; 最终 R6:R7 = 0x1301！（同理 16 位减法：低字节先 CLR C + SUBB，高字节直接接 SUBB！）</span>
+
+<span class="c-comment">; 【3. 硬件 8 位乘法 MUL AB 与除法 DIV AB（4 机器周期极速完成）】</span>
+    MOV     A, #25
+    MOV     B, #10
+    MUL     AB              <span class="c-comment">; 25 * 10 = 250 (0x00FA) -> 低 8 位结果 0xFA 进 A，高 8 位 0x00 进 B（若 B!=0 则 OV=1）</span>
+    DIV     AB              <span class="c-comment">; A ÷ B：整商进 A，余数进 B！</span></code></pre>
+              </div>
+              <div class="note">
+                <strong>小细节：</strong>自增 <code>INC</code> 和自减 <code>DEC</code> <strong>故意被设计成不影响 <code>CY</code> 进位标志</strong>！这样你在做多字节大数组指针递增（<code>INC R0</code>）时，完全不会破坏刚刚算出来的进位 <code>CY</code>。
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 4.2: Bitwise ANL / ORL / XRL & Rotate RL / RLC -->
+          <article class="cmd-card" data-level="beginner" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">ANL · ORL · XRL · CLR/CPL A · RL/RLC/RR/RRC</div>
+                <div class="cmd-summary">支持直接修改 IO 端口寄存器；注意 RL A 是首尾相接的“环形旋转”，不是末尾补 0 的逻辑左移！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">存储与基础</span>
+                <span class="badge badge-danger">移位是环形旋转</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>位逻辑修改外设寄存器 &amp; 环形移位 vs C 语言标准左移补 0</span><button class="copy-btn">复制</button></div>
+                <pre><code>ANL     P1, #0F0H           <span class="c-comment">; 按位与 (AND Logical)：直接把 P1 口低 4 位清 0，高 4 位保留（读-改-写一条指令搞定！）</span>
+ORL     TMOD, #01H          <span class="c-comment">; 按位或 (OR Logical) ：把定时器模式 TMOD 的 bit0 置 1</span>
+XRL     A, #0FFH            <span class="c-comment">; 按位异或（等价于 CPL A 按位取反；清零累加器直接写 1 字节指令 CLR A）</span>
+
+<span class="c-comment">; ★ 移位辨析（假设当前 A = 1000_0001B = 0x81）：</span>
+RL      A                   <span class="c-comment">; Rotate Left 8 位小环旋转：最高位 1 直接绕回最低位 bit0 -> A 变成 0000_0011B (跑马灯神器！)</span>
+
+<span class="c-comment">; 那如果我想做 C 语言标准的 (A &lt;&lt; 1) 乘以 2（最低位必须补 0，不要最高位绕回来）怎么办？</span>
+CLR     C                   <span class="c-comment">; 先把进位标志 CY 清成 0</span>
+RLC     A                   <span class="c-comment">; Rotate Left through Carry 9 位大环旋转：CY(0) 补进最低位 bit0，原最高位挤进 CY -> 0000_0010B！</span></code></pre>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 05 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-05" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 05</span>
+              <span class="badge">独门绝技 · 1 位布尔机</span>
+            </div>
+            <h2>硬件布尔位处理器（SETB / JB）</h2>
+            <p class="chapter-lead">
+              8051 最令工控工程师爱不释手的设计，就是芯片内部自带一套完整的<strong>“1 位 CPU（布尔处理器）”</strong>——以进位标志 <code>C (CY)</code> 为 1 位累加器，一条单字节指令就能单独拉高引脚、开定时器或检测按键，绝不惊动同一个字节里的其他 7 个位！
+            </p>
+          </div>
+
+          <!-- Card 5.1: Bit Processor & Divisible-by-8 SFR Rule -->
+          <article class="cmd-card" data-level="beginner" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">SETB · CLR · CPL bit · JB / JNB / JBC</div>
+                <div class="cmd-summary">不用死记硬背哪些寄存器能位寻址！牢记“字节地址末位是 0 或 8（能被 8 整除）的 SFR 才能位操作”！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">存储与基础</span>
+                <span class="badge badge-danger">非 0/8 结尾 SFR 禁位操作</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>硬件位操控与按键/标志位等待经典写法</span><button class="copy-btn">复制</button></div>
+                <pre><code>SETB    EA                  <span class="c-comment">; 开总中断（IE 寄存器地址 A8H 末位是 8，支持位寻址！EA 即 IE.7，位地址 AFH）</span>
+SETB    TR0                 <span class="c-comment">; 启动定时器 0（TCON 地址 88H 末位是 8，支持位寻址！）</span>
+CPL     P1.0                <span class="c-comment">; 单条指令直接把 P1.0 引脚电平取反（P1 地址 90H 末位是 0，支持位寻址！）</span>
+CLR     20H.3               <span class="c-comment">; 把内部位寻址 RAM 20H 字节的第 3 位（位地址 03H）清 0</span>
+
+<span class="c-comment">; ---- 位条件跳转三剑客 ----</span>
+WAIT_TX:
+    JNB     TI, WAIT_TX     <span class="c-comment">; Jump if Not Bit：只要串口发送完成标志 TI == 0，就一直原地等待</span>
+    CLR     TI              <span class="c-comment">; 等到 TI == 1 跳出后手动清零（上面两句可直接合成一句神仙指令：JBC TI, NEXT_STEP 判 1 跳走并自动清 0！）</span></code></pre>
+              </div>
+
+              <div class="note note-danger">
+                <strong>为什么写 <code>SETB TMOD.0</code> 或 <code>CLR SP.0</code> 会编译报错？</strong><br />
+                因为位寻址指令的机器码里只有 8 位（<code>00H ~ FFH</code> 共 256 个位门牌号）：<code>00H ~ 7FH</code> 分给了内部 RAM <code>20H ~ 2FH</code> 的 128 个位（位地址公式：<code>(字节地址 - 20H) × 8 + 位号</code>）；剩下的 <code>80H ~ FFH</code> 只能分给<strong>地址能被 8 整除（十六进制末位为 <code>0</code> 或 <code>8</code>）的 SFR</strong>（如 <code>P0=80H, TCON=88H, P1=90H, SCON=98H, P2=A0H, IE=A8H, P3=B0H, IP=B8H, PSW=D0H, ACC=E0H, B=F0H</code>）。而 <code>TMOD</code> 的地址是 <code>89H</code>（末位是 <code>9</code>！），没有位地址，只能用上一章的字节逻辑指令 <code>ORL TMOD, #01H</code> 修改！
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 06 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-06" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 06</span>
+              <span class="badge">核心 · 跳转、循环与中断返回</span>
+            </div>
+            <h2>跳转 LJMP、循环 DJNZ 与 RETI</h2>
+            <p class="chapter-lead">
+              经典 8051 复位后从 <code>0000H</code> 开始执行指令。外部中断 0 的入口在 <code>0003H</code>。为了留出中断入口，常在前 3 个字节放一条 <code>LJMP</code>，跳到启动代码。目标足够近时也能用满足范围要求的短跳转。
+            </p>
+          </div>
+
+          <!-- Card 6.1: SJMP / AJMP / LJMP & Reset Vector 0000H -->
+          <article class="cmd-card" data-level="intermediate">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">SJMP · AJMP · LJMP（远近三跳与中断槽布局）</div>
+                <div class="cmd-summary">复位入口到外部中断 0 的入口相隔 3 字节。选择跳转指令时，要同时检查长度和目标地址范围。</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">核心指令与伪指令</span>
+                <span class="badge">复位首指令</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>指令</th>
+                      <th>指令长度</th>
+                      <th>最远跳转范围</th>
+                      <th>机器码编码与典型用途</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>SJMP rel</td>
+                      <td>2 字节</td>
+                      <td>当前下一条 <code>PC - 128 ~ +127</code> 字节</td>
+                      <td><code>80 rel</code>（补码相对偏移）。短小精悍且位置无关，汇编原地死循环写 <strong><code>SJMP $</code></strong>（美元符 <code>$</code> 在 A51 中代表当前指令首地址，对应 ARM 的 <code>B .</code>，机器码 <code>80 FE</code>）！</td>
+                    </tr>
+                    <tr>
+                      <td>AJMP addr11</td>
+                      <td>2 字节</td>
+                      <td>同一 2 KB 页内（高 5 位地址相同）</td>
+                      <td>省 1 字节的小程序块内跳转（对应的子函数调用为 2 字节 <code>ACALL</code>）。</td>
+                    </tr>
+                    <tr>
+                      <td>LJMP addr16</td>
+                      <td><strong>3 字节</strong></td>
+                      <td><strong>全 64 KB（<code>0000H ~ FFFFH</code> 任意位置）</strong></td>
+                      <td>机器码 <code>02 高8位 低8位</code>（<strong>大端地址</strong>！如 <code>LJMP 0123H</code> 烧入 ROM 为 <code>02 01 23</code>）。复位口 <code>0000H</code> 占 <code>0000H~0002H</code> 刚好 3 字节，丝毫不侵占 <code>0003H</code> 中断入口！</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="section-sublabel">经典 8051 的复位和中断入口布局示例，派生芯片请查对应手册</div>
+              <div class="code-wrap">
+                <div class="code-label"><span>程序存储器地址布局示意，入口处放可执行指令</span></div>
+                <pre><code>0000H ~ 0002H (仅 3 字节!): 上电复位入口       ---> 放 LJMP ?C_START (3 字节刚好塞满！)
+0003H ~ 000AH (仅 8 字节!): 外部中断 0 (INT0)  ---> C51 interrupt 0，放 LJMP Ext0_ISR
+000BH ~ 0012H (仅 8 字节!): 定时器 0   (TF0)   ---> C51 interrupt 1，放 LJMP Timer0_ISR
+0013H ~ 001AH (仅 8 字节!): 外部中断 1 (INT1)  ---> C51 interrupt 2
+001BH ~ 0022H (仅 8 字节!): 定时器 1   (TF1)   ---> C51 interrupt 3
+0023H ~ 002AH (仅 8 字节!): 串口中断   (RI/TI) ---> C51 interrupt 4（公式：中断入口 = 8 × n + 3）</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 6.2: DJNZ, CJNE, RET vs RETI -->
+          <article class="cmd-card" data-level="intermediate" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">DJNZ（计数循环王）· CJNE（比大小）· RET vs RETI</div>
+                <div class="cmd-summary">STARTUP.A51 清零 IDATA 全靠一条两字节的 DJNZ；中断末尾把 RETI 错写成 RET 会让中断彻底瘫痪！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">核心指令与伪指令</span>
+                <span class="badge badge-danger">RET/RETI 严禁混用</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>STARTUP.A51 同款清零循环 &amp; 无 CMP 指令的 8051 如何比大小</span><button class="copy-btn">复制</button></div>
+                <pre><code><span class="c-comment">; 【1. DJNZ Rn, label（Decrement and Jump if Not Zero：先减 1，结果不为 0 就跳回！）】</span>
+<span class="c-comment">; 这就是 STARTUP.A51 清零片内全部 128 字节 RAM (00H ~ 7FH) 的原版 4 行神仙代码：</span>
+    MOV     R0, #7FH            <span class="c-comment">; R0 指向最高地址 7FH（共需清 80H = 128 个字节）</span>
+    CLR     A                   <span class="c-comment">; A = 0</span>
+IDATALOOP:
+    MOV     @R0, A              <span class="c-comment">; 把当前 R0 指向的 RAM 格子清 0</span>
+    DJNZ    R0, IDATALOOP       <span class="c-comment">; R0 自减 1，只要 R0 != 0 就跳回！（清完 7FH..01H；当减到 00H 跳出时，R0 自身就是地址 00H 且已被减为 0！）</span>
+
+<span class="c-comment">; 【2. CJNE A, #data, NotEq（Compare and Jump if Not Equal：判不等的同时靠借位 CY 比大小！）】</span>
+    CJNE    A, #50, NOT_50      <span class="c-comment">; 比较无符号 A 与 50：若相等则不跳直接往下走</span>
+    <span class="c-comment">; --- 走到这里说明 A == 50 ---</span>
+NOT_50:
+    JC      LESS_THAN_50        <span class="c-comment">; Jump if Carry (CY == 1)：不够减产生借位，说明 A &lt; 50！</span>
+    <span class="c-comment">; --- 走到这里 (CY == 0) 说明 A &gt; 50！ ---</span></code></pre>
+              </div>
+
+              <div class="note note-danger">
+                <strong>生死一线 · <code>RET</code> 与 <code>RETI</code> 到底差在哪里？</strong>两条指令在栈上的动作一模一样——都是从 <code>[SP]</code> 弹出 2 字节返回地址装回 <code>PC</code>。但硬件响应中断时，内部有一个隐藏的“当前中断优先级激活触发器”被置位以阻止同级/低级中断重入；<strong>只有 <code>RETI</code>（Return from Interrupt）会发出一根硬件脉冲把该触发器清零！</strong>如果在中断服务函数末尾误写成普通子函数的 <code>RET</code>，程序虽然能跳回主循环跑，但硬件永远以为自己还卡在中断里，从此以后该中断和所有低级中断再也进不去了！
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 07 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-07" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 07</span>
+              <span class="badge">核心 · 直通 STARTUP.A51</span>
+            </div>
+            <h2>Keil A51 伪指令（直通 STARTUP.A51）</h2>
+            <p class="chapter-lead">
+              很多教材只教古老的绝对定位 <code>ORG 0000H</code>，结果读者一打开 Keil 真实工程里的 <code>STARTUP.A51</code>，看到满屏的 <code>SEGMENT</code>、<code>RSEG</code>、<code>DS</code>、<code>EXTRN CODE (?C_START)</code> 就傻眼了。本章把现代 Keil <code>A51</code> 的两套伪指令一次扫清！
+            </p>
+          </div>
+
+          <!-- Card 7.1: Absolute ORG/CSEG AT vs Relocatable SEGMENT/RSEG -->
+          <article class="cmd-card" data-level="intermediate">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">CSEG AT / ORG（绝对定位）vs SEGMENT / RSEG（浮动段）</div>
+                <div class="cmd-summary">硬件写死的复位口（0000H）用 CSEG AT 0 钉死；普通函数和栈用 SEGMENT + RSEG 交给链接器自动排座位！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">核心指令与伪指令</span>
+                <span class="badge">STARTUP.A51 骨架</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="code-wrap">
+                <div class="code-label"><span>STARTUP.A51 原版分段骨架逐行翻译</span><button class="copy-btn">复制</button></div>
+                <pre><code>                NAME    ?C_STARTUP                  <span class="c-comment">; 给当前目标模块起名叫 ?C_STARTUP</span>
+
+?C_C51STARTUP   SEGMENT   CODE                      <span class="c-comment">; ① 声明一个名为 ?C_C51STARTUP 的可重定位代码段（归入 CODE Flash 空间）</span>
+?STACK          SEGMENT   IDATA                     <span class="c-comment">; ② 声明一个名为 ?STACK 的可重定位栈段（归入片内 IDATA RAM 空间）</span>
+
+                RSEG    ?STACK                      <span class="c-comment">; ③ 切换到刚刚声明的 ?STACK 段（Relocatable Segment，类似 ARM 的 AREA）</span>
+                DS      1                           <span class="c-comment">; ④ 先最少占 1 字节坑位（链接器会自动把 ?STACK 排在所有变量之后并扩展剩余空间）</span>
+
+                EXTRN   CODE (?C_START)             <span class="c-comment">; ⑤ 引入 C51 运行库初始化/主函数入口符号 ?C_START（类似 ARM 的 IMPORT __main）</span>
+                PUBLIC  ?C_STARTUP                  <span class="c-comment">; ⑥ 导出复位标号供链接器识别（类似 ARM 的 EXPORT）</span>
+
+                CSEG    AT      0                   <span class="c-comment">; ⑦ 开启绝对代码段，强行把地址钉死在 CODE 0000H 复位起点！（等价于传统 ORG 0000H）</span>
+?C_STARTUP:     LJMP    STARTUP1                    <span class="c-comment">; ⑧ 0000H 放一条 3 字节长跳转，跳去下面浮动段里的 STARTUP1！</span>
+
+                RSEG    ?C_C51STARTUP               <span class="c-comment">; ⑨ 切入浮动代码段（链接器会自动避开中断入口区找空位安放它）</span>
+STARTUP1:
+                <span class="c-comment">; ... 清零 IDATA / XDATA / PDATA ...</span>
+                MOV     SP, #?STACK-1               <span class="c-comment">; ⑩ 将栈指针设到 ?STACK 段起始地址减 1 处</span>
+                LJMP    ?C_START                    <span class="c-comment">; ⑪ 跳进 C51 库搬运已初始化变量（?C_INITSEG），随后进入你的 void main(void)！</span>
+                END</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 7.2: A51 Directives Quick Reference Table -->
+          <article class="cmd-card" data-level="beginner">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">Keil A51 伪指令与操作符速查词典</div>
+                <div class="cmd-summary">对照 ARM 汇编一秒记住 DS、DB、DW、EQU、SFR、SBIT 与 HIGH / LOW 取高低字节操作符。</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">存储与基础</span>
+                <span class="badge">速查字典</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="table-wrap" style="margin-bottom: 0;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>A51 伪指令 / 符号</th>
+                      <th>对应 ARM 伪指令</th>
+                      <th>精确作用与示例</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>EQU / SET</td>
+                      <td><code>EQU</code></td>
+                      <td><code>IDATALEN EQU 80H</code> 定义不可改符号常量；<code>SET</code> 定义后续可重新赋值的汇编变量。</td>
+                    </tr>
+                    <tr>
+                      <td>DATA / IDATA / XDATA / BIT</td>
+                      <td>地址类型常量</td>
+                      <td>带空间类型检查的地址命名，例如 <code>MY_BUF DATA 30H</code>、<code>FLAG_OK BIT 20H.0</code>。</td>
+                    </tr>
+                    <tr>
+                      <td>SFR / SBIT</td>
+                      <td>外设头文件宏</td>
+                      <td>定义特殊功能寄存器与位名：<code>P0 SFR 80H</code>、<code>LED SBIT P1.0</code>。</td>
+                    </tr>
+                    <tr>
+                      <td>DS / DBIT</td>
+                      <td><code>SPACE</code></td>
+                      <td><strong>在 RAM 段预留空白空间</strong>：<code>DS 10</code> 预留 10 个字节；<code>DBIT 4</code> 在 BIT 段预留 4 个位。</td>
+                    </tr>
+                    <tr>
+                      <td>DB / DW</td>
+                      <td><code>DCB / DCW</code></td>
+                      <td><strong>在 CODE 段烧写常量</strong>：<code>DB 12H, 'A'</code> 写单字节；<code>DW 1234H</code> 写 <strong>2 字节 16 位大端字（高字节 <code>12H</code> 在前！）</strong>。</td>
+                    </tr>
+                    <tr>
+                      <td>HIGH(x) / LOW(x)</td>
+                      <td>移位掩码表达式</td>
+                      <td>编译期自动拆出 16 位地址或常数的高 8 位与低 8 位：如 <code>MOV R6, #HIGH(1000)</code>。</td>
+                    </tr>
+                    <tr>
+                      <td>IF / ELSE / ENDIF</td>
+                      <td><code>IF / ELSE / ENDIF</code></td>
+                      <td>条件汇编开关（如 <code>IF XDATALEN &lt;&gt; 0</code> 只有配置了扩展 RAM 长度不为 0 才编译清零 <code>XDATA</code> 的代码！）。</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CHAPTER 08 -->
+        <!-- ======================================================= -->
+        <section class="chapter" id="ch-08" data-chapter="true">
+          <div class="chapter-head">
+            <div class="chapter-meta">
+              <span class="chapter-num">CHAPTER 08</span>
+              <span class="badge">实战 · Keil C51 与 A51 混编</span>
+            </div>
+            <h2>Keil C51 传参规则与混编实战</h2>
+            <p class="chapter-lead">
+              由于 8051 栈空间极小且访问慢，<strong>Keil C51 并不像电脑 C 语言那样用栈传局部变量和参数</strong>，而是通过编译期静态覆盖分析 + <code>R2 ~ R7</code> 寄存器传参（且采用大端序，带寄存器参数的汇编函数名必须加前导下划线 <code>_</code>）！
+            </p>
+          </div>
+
+          <!-- Card 8.1: Keil C51 Calling Convention & Reproducible Example -->
+          <article class="cmd-card" data-level="advanced" data-danger="true">
+            <div class="cmd-head">
+              <div class="cmd-title-group">
+                <div class="cmd-name">Keil C51 寄存器传参表 · 前导下划线 _ 铁律与实战代码</div>
+                <div class="cmd-summary">1 字节走 R7，2 字节走 R6:R7（高字节在 R6！），4 字节走 R4~R7；有寄存器入参的函数汇编名必加 _！</div>
+              </div>
+              <div class="cmd-badges">
+                <span class="badge">C51 混编约定</span>
+                <span class="badge badge-danger">大端与 _ 前缀必看</span>
+              </div>
+            </div>
+            <div class="cmd-body">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>参数顺序与类型</th>
+                      <th>第 1 个参数分配寄存器</th>
+                      <th>第 2 个参数分配寄存器</th>
+                      <th>函数返回值存放寄存器</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>char / uint8_t</code> (1 字节)</td>
+                      <td><code>R7</code></td>
+                      <td><code>R5</code>（第 3 个走 <code>R3</code>）</td>
+                      <td><code>R7</code></td>
+                    </tr>
+                    <tr>
+                      <td><code>int / uint16_t</code> / <code>xdata *</code> (2 字节)</td>
+                      <td><strong><code>R6</code> (高 8 位) : <code>R7</code> (低 8 位)</strong></td>
+                      <td><strong><code>R4</code> (高) : <code>R5</code> (低)</strong></td>
+                      <td><strong><code>R6</code> (高) : <code>R7</code> (低)</strong></td>
+                    </tr>
+                    <tr>
+                      <td><code>long / float</code> (4 字节)</td>
+                      <td><code>R4 ~ R7</code>（<code>R4</code> 最高字节）</td>
+                      <td>装不下则走固定内存段 <code>?_函数名?BYTE</code></td>
+                      <td><code>R4 ~ R7</code>（<code>bit</code> 返回值走 <code>CY</code>！）</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="code-wrap">
+                <div class="code-label"><span>C51 调用端 · main.c（Keil uVision C51 工程直接编译仿真）</span><button class="copy-btn">复制</button></div>
+                <pre><code><span class="c-comment">/* C 声明原型：参数 1 (a) 通过 R6:R7 传入，参数 2 (b) 通过 R4:R5 传入，返回值从 R6:R7 拿回 */</span>
+extern unsigned int asm_add16(unsigned int a, unsigned int b);
+
+void main(void)
+{
+    volatile unsigned int res = asm_add16(0x12FF, 0x0002);  <span class="c-comment">// 预期结果：res == 0x1301</span>
+    while (1) { }
+}</code></pre>
+              </div>
+
+              <div class="code-wrap">
+                <div class="code-label"><span>A51 实现端 · fast_add16.a51（★注意函数名因含寄存器参数，必须写成 _asm_add16！）</span><button class="copy-btn">复制</button></div>
+                <pre><code>                NAME    FAST_ADD16
+
+?PR?_asm_add16?FAST_ADD16   SEGMENT CODE        <span class="c-comment">; 按 Keil C51 标准段命名规范声明代码段</span>
+                PUBLIC  _asm_add16              <span class="c-comment">; ★ 带寄存器参数的 C 函数，导出名必须加前导下划线 _ ！</span>
+
+                RSEG    ?PR?_asm_add16?FAST_ADD16
+_asm_add16:
+                ; 进门时：a = R6(高):R7(低) = 12H:FFH，b = R4(高):R5(低) = 00H:02H
+                MOV     A, R7                   ; 先加低 8 位：FFH + 02H = 01H，产生进位 CY = 1
+                ADD     A, R5
+                MOV     R7, A                   ; 结果低 8 位放回返回值槽 R7
+
+                MOV     A, R6                   ; 再带进位加高 8 位：12H + 00H + CY(1) = 13H
+                ADDC    A, R4
+                MOV     R6, A                   ; 结果高 8 位放回返回值槽 R6
+                RET                             ; 弹出 2 字节返回地址回到 C 语言 main()！
+                END</code></pre>
+              </div>
+            </div>
+          </article>
+
+          <div class="section-sublabel">8051 汇编 4 大高频编译报错与运行死机急救</div>
+          <div class="rescue-list">
+            <div class="rescue-item">
+              <div class="rescue-q">排障 01 · 编译报错 <code>error A45: UNDEFINED SYMBOL (PASS-2)</code>，明明写了十六进制数 <code>#FFH</code></div>
+              <p class="rescue-a">
+                在 A51 语法中，凡是以字母 <code>A ~ F</code> 开头的十六进制数，前面<strong>必须加数字 <code>0</code></strong> 写成 <code>#0FFH</code>、<code>#0A5H</code>，否则汇编器会以为你在引用一个名叫 <code>FFH</code> 的变量或标号！
+              </p>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-q">排障 02 · 链接告警 <code>WARNING L1/L2: UNRESOLVED EXTERNAL SYMBOL</code>，C 代码调不到汇编写的函数</div>
+              <p class="rescue-a">
+                检查汇编导出名是否漏了前导下划线 <code>_</code>！Keil C51 规定：无参函数 <code>void foo(void)</code> 对应汇编标号 <code>foo</code>（无下划线）；一旦有参数通过寄存器传递（如 <code>void delay(unsigned char ms)</code>），汇编里必须命名为 <strong><code>_delay</code></strong> 并 <code>PUBLIC _delay</code>！
+              </p>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-q">排障 03 · 纯汇编工程在 <code>ORG 0003H</code> 直接写了十几行外部中断 0 代码，结果定时器 0 一开就乱跳崩溃</div>
+              <p class="rescue-a">
+                <code>0003H</code> 到下一个定时器 0 中断入口 <code>000BH</code> 之间<strong>总共只有 8 个字节</strong>！你在 <code>0003H</code> 写超过 8 字节的代码，就直接把 <code>000BH</code> 覆盖成了你代码的下半截。正确做法是在 <code>0003H</code> 只放一条 3 字节的 <code>LJMP EXT0_ISR</code>，把真正的处理函数写到 <code>0030H</code> 以后的宽敞区域（或使用 <code>RSEG</code> 浮动段）。
+              </p>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-q">排障 04 · 中断偶尔篡改了主循环算到一半的 <code>if</code> 判断或加减法结果</div>
+              <p class="rescue-a">
+                手写汇编中断服务函数时，只保护了 <code>PUSH ACC</code>，<strong>忘了同时 <code>PUSH PSW</code></strong>！中断内部做的任何加减、移位或 <code>CJNE</code> 都会改写 <code>PSW</code> 里的 <code>CY</code> 和奇偶标志 <code>P</code>，回到主程序刚好卡在 <code>ADD</code> 与 <code>ADDC</code> 或 <code>JC</code> 之间就会算错！手写 51 汇编中断务必成对 <code>PUSH ACC</code> + <code>PUSH PSW</code>，退出前逆序 <code>POP PSW</code> + <code>POP ACC</code> + <code>RETI</code>。
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <span>03 汇编语言 · 03 8051 汇编语言从零到精通</span>
+          <span>上一篇：<a href="02-ARM-Cortex-M汇编从零到精通.html" style="color: var(--ink);">02 ARM Cortex-M 汇编</a> · 应用篇：<a href="../02-单片机开发/01-STM32启动流程与汇编精讲.html" style="color: var(--ink);">STM32 启动流程精讲</a></span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const sidebar = document.getElementById("sidebar");
+      const menuToggle = document.getElementById("menuToggle");
+      const themeToggle = document.getElementById("themeToggle");
+      const themeToggleMobile = document.getElementById("themeToggleMobile");
+      const searchInput = document.getElementById("searchInput");
+      const searchMeta = document.getElementById("searchMeta");
+      const defaultMetaText = searchMeta.textContent;
+      const filterBar = document.getElementById("filterBar");
+      const emptyState = document.getElementById("emptyState");
+      const progressBar = document.getElementById("progressBar");
+
+      const cards = Array.from(document.querySelectorAll(".cmd-card"));
+      const chapters = Array.from(document.querySelectorAll("section[data-chapter]"));
+      const navLinks = Array.from(document.querySelectorAll("#tocNav .nav-link"));
+      const narrow = window.matchMedia("(max-width: 960px)");
+
+      let activeFilter = "all";
+
+      function applyTheme(theme) {
+        const isDark = theme === "dark";
+        if (isDark) {
+          root.setAttribute("data-theme", "dark");
+          themeToggle.textContent = "浅色模式";
+          themeToggleMobile.textContent = "浅色";
+        } else {
+          root.removeAttribute("data-theme");
+          themeToggle.textContent = "深色模式";
+          themeToggleMobile.textContent = "深色";
+        }
+        try { localStorage.setItem("git-guide-theme", isDark ? "dark" : "light"); } catch (_) {}
+      }
+
+      try {
+        if (localStorage.getItem("git-guide-theme") === "dark") applyTheme("dark");
+      } catch (_) {}
+
+      function toggleTheme() {
+        applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      }
+      themeToggle.addEventListener("click", toggleTheme);
+      themeToggleMobile.addEventListener("click", toggleTheme);
+
+      function showMenu(open) {
+        sidebar.classList.toggle("open", open);
+        sidebar.inert = narrow.matches && !open;
+        menuToggle.setAttribute("aria-expanded", String(open));
+      }
+      showMenu(false);
+      narrow.addEventListener("change", () => showMenu(false));
+      menuToggle.addEventListener("click", () => showMenu(!sidebar.classList.contains("open")));
+      document.addEventListener("click", (e) => {
+        if (e.target !== menuToggle && (!sidebar.contains(e.target) || e.target.closest("a"))) showMenu(false);
+      });
+
+      const spaceNotes = {
+        code:
+          "<strong>① 程序存储器 <code>CODE</code>（<code>0000H ~ FFFFH</code>）：</strong>存放机器指令与 <code>code</code> 只读常量表（最大 64 KB）。硬件自动按 <code>PC</code> 取指；数据查表唯一指令为 <code>MOVC A, @A+DPTR</code> 或 <code>MOVC A, @A+PC</code>。",
+        data:
+          "<strong>② 片内低 128B <code>DATA</code>（<code>00H ~ 7FH</code>）：</strong>全芯片速度最快、功能最全的黄金内存，直接寻址（<code>MOV A, 30H</code>）和间接寻址（<code>MOV A, @R0</code>）通吃。其中 <code>00H~1FH</code> 为 4 组 <code>R0~R7</code>，<code>20H~2FH</code> 为 16 字节位寻址区 <code>BDATA</code>。",
+        idata:
+          "<strong>③ IDATA</strong>　用间接寻址可以访问芯片实际实现的内部 RAM。00H 到 7FH 与 DATA 共用，8052 等芯片还实现了 80H 到 FFH 的高 128 字节。直接寻址访问高半区时选中的是 SFR。",
+        sfr:
+          "<strong>④ 特殊功能寄存器 <code>SFR</code>（<code>80H ~ FFH</code>）：</strong>控制 IO 口（<code>P0~P3</code>）、定时器、串口及内核 <code>ACC/B/PSW/SP/DPTR</code> 的硬件控制面板。<strong>只能用直接寻址访问</strong>（写 <code>@R0</code> 绝不会访问到 SFR）；其中地址末位为 <code>0</code> 或 <code>8</code> 的 SFR 支持单 bit 位操作。",
+        xdata:
+          "<strong>⑤ 扩展数据内存 <code>XDATA</code>（<code>0000H ~ FFFFH</code>）：</strong>最大 64 KB 的大容量 RAM（老芯片需外挂 6264/62256，现代 STC15/STC8 等已集成在片内）。访问速度较慢，<strong>唯一读写指令为 <code>MOVX</code></strong>（16 位地址用 <code>@DPTR</code>，当前 256B 分页 <code>PDATA</code> 用 <code>@R0/@R1</code>），且数据一端必须是累加器 <code>A</code>。"
+      };
+
+      const flowNodes = document.querySelectorAll(".flow-node");
+      const flowDetail = document.getElementById("flowDetail");
+      flowNodes.forEach((node) => {
+        node.addEventListener("click", () => {
+          flowNodes.forEach((n) => n.classList.remove("active"));
+          node.classList.add("active");
+          const key = node.getAttribute("data-space");
+          if (spaceNotes[key]) flowDetail.innerHTML = spaceNotes[key];
+        });
+      });
+
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const codeEl = btn.closest(".code-wrap").querySelector("pre code");
+          if (!codeEl) return;
+          const text = codeEl.innerText;
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = "已复制";
+          } catch (_) {
+            const range = document.createRange();
+            range.selectNodeContents(codeEl);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            btn.textContent = "已选中，请手动复制";
+          }
+          setTimeout(() => { btn.textContent = "复制"; }, 1500);
+        });
+      });
+
+      function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const isFiltering = query.length > 0 || activeFilter !== "all";
+        let visibleCards = 0;
+
+        cards.forEach((card) => {
+          const level = card.getAttribute("data-level") || "";
+          const isDanger = card.getAttribute("data-danger") === "true";
+          const text = card.textContent.toLowerCase();
+
+          let matchFilter = true;
+          if (activeFilter === "danger") matchFilter = isDanger;
+          else if (activeFilter !== "all") matchFilter = level === activeFilter;
+
+          const matchQuery = !query || text.includes(query);
+          const show = matchFilter && matchQuery;
+          card.classList.toggle("is-hidden", !show);
+          if (show) visibleCards++;
+        });
+
+        chapters.forEach((ch) => {
+          if (!isFiltering) {
+            ch.classList.remove("is-hidden");
+            return;
+          }
+          const chCards = Array.from(ch.querySelectorAll(".cmd-card"));
+          const hasVisibleCard = chCards.some((c) => !c.classList.contains("is-hidden"));
+          const matchChapterProse = query && activeFilter === "all" && ch.textContent.toLowerCase().includes(query);
+          ch.classList.toggle("is-hidden", !(hasVisibleCard || matchChapterProse));
+        });
+
+        navLinks.forEach((link) => {
+          const target = document.getElementById(link.getAttribute("href").slice(1));
+          if (target) link.classList.toggle("is-hidden", target.classList.contains("is-hidden"));
+        });
+
+        const visibleChapters = chapters.filter((ch) => !ch.classList.contains("is-hidden")).length;
+        searchMeta.textContent = isFiltering ? `匹配 ${visibleChapters} 个章节 · ${visibleCards} 张卡片` : defaultMetaText;
+        emptyState.classList.toggle("visible", visibleChapters === 0);
+        onScroll();
+      }
+
+      searchInput.addEventListener("input", applyFilters);
+      filterBar.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill");
+        if (!btn) return;
+        filterBar.querySelectorAll(".pill").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.getAttribute("data-filter");
+        applyFilters();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.key === "/" && document.activeElement !== searchInput) {
+          e.preventDefault();
+          if (narrow.matches) showMenu(true);
+          searchInput.focus();
+        } else if (e.key === "Escape") {
+          if (searchInput.value || document.activeElement === searchInput) {
+            searchInput.value = "";
+            searchInput.blur();
+            applyFilters();
+          }
+          showMenu(false);
+        }
+      });
+
+      function onScroll() {
+        const scrollTop = window.scrollY;
+        const docHeight = root.scrollHeight - window.innerHeight;
+        progressBar.style.width = (docHeight > 0 ? Math.min(100, (scrollTop / docHeight) * 100) : 0) + "%";
+
+        const visible = chapters.filter((ch) => !ch.classList.contains("is-hidden"));
+        let current = visible[0];
+        for (const ch of visible) {
+          if (ch.getBoundingClientRect().top <= 130) current = ch;
+        }
+        if (docHeight > 0 && scrollTop >= docHeight - 1 && visible.length) {
+          current = visible.find((ch) => "#" + ch.id === location.hash && ch.getBoundingClientRect().top >= 0) || visible[visible.length - 1];
+        }
+        navLinks.forEach((link) => {
+          link.classList.toggle("active", link.getAttribute("href") === "#" + (current ? current.id : ""));
+        });
+      }
+
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll);
+      window.addEventListener("hashchange", onScroll);
+      onScroll();
+    })();
+  </script>
+</body>
+</html>
