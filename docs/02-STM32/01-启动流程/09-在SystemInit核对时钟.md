@@ -1,6 +1,6 @@
 # 09 在 SystemInit 核对时钟
 
-[分类目录](00-README.md) · [总目录](../README.md) · [选课](../../README.md)
+[专题目录](00-README.md) · [STM32 入口](../00-README.md) · [总目录](../../README.md) · [选课](../../../README.md)
 
 板子焊着 8 MHz 晶振，程序写着 72 MHz，为什么过了 `SystemInit` 仍可能用内部 8 MHz？先预测只看到 `PLLON = 1` 能不能下结论。
 
@@ -103,6 +103,6 @@ PCLK2  = HCLK ÷ 1 = 72 MHz
 
 若工程在 main 才配时钟，这种等待就不属于“未到 main”。把断点设在 main 首条机器指令，可排除因没有串口输出而误判的情况。
 
-[返回篇内目录](#篇内目录) · [分类目录](00-README.md) · [总目录](../README.md) · [选课](../../README.md)
+[返回篇内目录](#篇内目录) · [专题目录](00-README.md) · [STM32 入口](../00-README.md) · [总目录](../../README.md) · [选课](../../../README.md)
 
 [上一课　跟踪 GNU 的复制与清零](08-跟踪GNU的复制与清零.md) · [下一课　从运行库到 main 与返回](10-从运行库到main与返回.md)
