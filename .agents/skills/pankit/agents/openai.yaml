@@ -1,0 +1,7 @@
+interface:
+  display_name: "PanKit 开发工具箱"
+  short_description: "初始化和刷新多仓库项目配置，了解工程进度，管理开发规则、提交、文档和技能"
+  default_prompt: "$pankit help"
+
+policy:
+  allow_implicit_invocation: false
