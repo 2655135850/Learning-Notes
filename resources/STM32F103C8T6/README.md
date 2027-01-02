@@ -2,7 +2,7 @@
 
 [资源总览](../README.md) · [文档总目录](../../docs/README.md) · [选课](../../README.md) · [STM32 入口](../../docs/02-STM32/00-README.md)
 
-本页汇总 [01 启动流程](../../docs/02-STM32/01-启动流程/00-README.md)、[02 工程搭建与在线调试](../../docs/02-STM32/02-工程搭建与在线调试/00-README.md) 与 [03 GPIO 外设与寄存器](../../docs/02-STM32/03-GPIO外设与寄存器/00-README.md) 所使用的 STM32F103C8T6（中容量性能线，ARM Cortex-M3 内核，LQFP48 封装，64 KiB 主 Flash，20 KiB SRAM）全部官方参考资源，方便随时跳转核对。
+本页汇总 [01 启动流程](../../docs/02-STM32/01-启动流程/00-README.md)、[02 工程搭建与在线调试](../../docs/02-STM32/02-工程搭建与在线调试/00-README.md)、[03 GPIO 外设与寄存器](../../docs/02-STM32/03-GPIO外设与寄存器/00-README.md) 与 [04 时钟系统 RCC 与 SysTick 精准延时](../../docs/02-STM32/04-时钟系统RCC与SysTick精准延时/00-README.md) 所使用的 STM32F103C8T6（中容量性能线，ARM Cortex-M3 内核，LQFP48 封装，64 KiB 主 Flash，20 KiB SRAM）全部官方参考资源，方便随时跳转核对。
 
 ## 01 已入库的本地原厂源码（CMSIS Device F1 v4.3.3）
 
@@ -55,12 +55,16 @@ ST 官网对命令行自动抓取启用了边缘拦截（返回 HTTP 567），�
 | --- | --- | --- | --- |
 | `SCB->CPUID` | `0xE000ED00` | 内核 PPB | 只读内核标识，Cortex-M3 r1p1 常见 `0x411FC231`（bit 15:4 为 `0xC23`），特权模式随时可读 |
 | `SCB->VTOR` | `0xE000ED08` | 内核 PPB | 异常向量表偏移寄存器，指示当前向量表基址 |
+| `SysTick`（`CTRL/LOAD/VAL/CALIB`） | `0xE000E010`～`0xE000E01C` | 内核 PPB | 24 位递减滴答定时器（无需开 RCC 时钟）；`LOAD = N - 1`，写 `VAL` 清初值与 `COUNTFLAG` |
 | `DBGMCU->IDCODE` | `0xE0042000` | 调试外设 PPB | 中容量 `DEV_ID[11:0] = 0x410`；仅调试模式下保证可读 |
+| `FLASH->ACR` | `0x40022000` | AHB（偏移 `0x00`） | 闪存访问控制；`SYSCLK > 48 MHz` 升频前必设 `PRFTBE=1` 且 `LATENCY=010`（2 等待周期） |
 | `RCC_BASE` | `0x40021000` | AHB | 复位与时钟控制器基址 |
-| `RCC->CR` | `0x40021000` | AHB（偏移 `0x00`） | 时钟控制；复位后 bit 0 `HSION = 1`、bit 1 `HSIRDY = 1` |
-| `RCC->CFGR` | `0x40021004` | AHB（偏移 `0x04`） | 时钟配置；bit 3:2 `SWS` 反映当前生效时钟源（`00` 为 8 MHz 内部 HSI） |
+| `RCC->CR` | `0x40021000` | AHB（偏移 `0x00`） | 时钟控制；`HSION/HSIRDY`(0/1)、`HSEON/HSERDY`(16/17)、`CSSON`(19)、`PLLON/PLLRDY`(24/25) |
+| `RCC->CFGR` | `0x40021004` | AHB（偏移 `0x04`） | 时钟配置；`SW/SWS`、`HPRE`、`PPRE1`(≤36M)、`PPRE2`(≤72M)、`ADCPRE`(≤14M)、`PLLSRC/PLLMULL`、`MCO` |
+| `RCC->CIR` | `0x40021008` | AHB（偏移 `0x08`） | 时钟中断；CSS 故障标志 `CSSF`(bit 7)，NMI 中需向 `CSSC`(bit 23) 写 `1` 清除 |
 | `RCC->APB2RSTR` | `0x4002100C` | AHB（偏移 `0x0C`） | APB2 外设硬件复位（位排列同 `APB2ENR`）：置 `1` 复位后必须立刻清 `0` 释放 |
 | `RCC->APB2ENR` | `0x40021018` | AHB（偏移 `0x18`） | APB2 外设时钟门控（复位全 `0`）；bit 0 `AFIOEN`、bit 2 `IOPAEN`、bit 3 `IOPBEN`、bit 4 `IOPCEN`、bit 5 `IOPDEN` |
+| `RCC->CSR` | `0x40021024` | AHB（偏移 `0x24`） | 低速 `LSION/LSIRDY` 与高 6 位复位原因黑匣子（读后须向 bit 24 `RMVF` 写 `1` 清除） |
 | `AFIO_BASE` | `0x40010000` | APB2 | 复用功能重映射与调试配置模块基址（改写前必先开 `AFIOEN`） |
 | `AFIO->MAPR` | `0x40010004` | APB2（偏移 `0x04`） | `SWJ_CFG[26:24]` 只写（`010` 关 JTAG 保 SWD，`100` 关死 SWD）；含 `I2C1`/`USART1`/`TIM2`/`PD01` 重映射 |
 | `AFIO->EXTICR[0..3]` | `0x40010008`～`0x40010014` | APB2（偏移 `0x08`～`0x14`） | 外部中断线端口选择器：`EXTICR[pin/4]` 偏移 `(pin%4)*4`，编码 `0=PA, 1=PB, 2=PC, 3=PD` |
@@ -75,6 +79,7 @@ ST 官网对命令行自动抓取启用了边缘拦截（返回 HTTP 567），�
 | --- | --- | --- | --- |
 | 7 | `NRST` | 外部低有效复位 | SWD 被旧固件锁死时可配合 `Connect under Reset` 复位握手 |
 | 20 | `PB2-BOOT1` | 启动选择脚 1 | 仅在 `BOOT0 = 1` 时参与选择进入系统存储器或片内 SRAM |
+| 29 | `PA8 / MCO` | 内部时钟测频输出 | 配复用推挽 50 MHz 并设 `RCC->CFGR.MCO` 可测内部时钟（测 72 MHz PLL 用 `PLL/2 = 36 MHz`） |
 | 34 | `PA13 / SWDIO` | SWD 双向数据 | 切勿在用户代码中误关 SWD 复用功能，否则下次下载会连不上芯片 |
 | 37 | `PA14 / SWCLK` | SWD 调试时钟 | 与 `PA13`、`GND` 共同构成最小 SWD 通信链路 |
 | 38、39、40 | `PA15`、`PB3`、`PB4` | 默认 JTAG 复用脚 | 复位默认归 JTAG；需先开 `AFIOEN` 并写 `SWJ_CFG = 010` 释放后才作普通 GPIO |
